@@ -77,6 +77,14 @@ def load_price_file(prices_dir: Path, symbol: str, price_date_col: str=None, pri
         p = pd.read_csv(price_path)
     except Exception:
         return None
+    # Parse dates (handles Excel serials and normal strings)
+    if np.issubdtype(p["Date"].dtype, np.number):
+    # Excel serial date -> pandas datetime (Excel epoch 1899-12-30)
+        p["Date"] = pd.to_datetime(p["Date"], origin="1899-12-30", unit="D", errors="coerce")
+    else:
+        p["Date"] = pd.to_datetime(p["Date"], errors="coerce")
+
+        p = p.dropna(subset=["Date"]).sort_values("Date").reset_index(drop=True)
 
     # Detect columns if not provided
     dcol = price_date_col or _auto_col(p, COMMON_DATE_COLS)
@@ -85,12 +93,12 @@ def load_price_file(prices_dir: Path, symbol: str, price_date_col: str=None, pri
         return None
 
     # Parse dates and keep only needed columns
-    p = p[[dcol, ccol]].copy()
-    p.rename(columns={dcol: "Date", ccol: "Close"}, inplace=True)
-    p["Date"] = pd.to_datetime(p["Date"], errors="coerce")
-    p = p.dropna(subset=["Date"])
-    p = p.sort_values("Date").reset_index(drop=True)
-    return p
+   # p = p[[dcol, ccol]].copy()
+    #p.rename(columns={dcol: "Date", ccol: "Close"}, inplace=True)
+    #p["Date"] = pd.to_datetime(p["Date"], errors="coerce")
+    #p = p.dropna(subset=["Date"])
+    #p = p.sort_values("Date").reset_index(drop=True)
+    #return p
 
 def price_on_or_after(prices: pd.DataFrame | None, target_date: pd.Timestamp) -> float:
     if prices is None or prices.empty or pd.isna(target_date):
