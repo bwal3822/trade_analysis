@@ -2,7 +2,7 @@
 """
 Trade Analyzer
 --------------
-Reads an account transactions CSV with columns:
+Reads  account transactions CSV with columns:
     Date, Action, Symbol, Company Name, Quantity, Price, Fees & Comm, Amount
 
 Groups transactions into round trips (per symbol) from when position opens (net qty from 0 -> >0)
@@ -21,7 +21,7 @@ Optional:
 
 Price files:
     Expected at: {prices_dir}/{symbol}.csv by default. Symbol is matched case-insensitively.
-    Must contain at least a date column and a close column. We try common variants:
+    Must contain at least a date column and a close column.
         Date: ['Date','date','timestamp']
         Close: ['Adj Close','Close','close','adj_close','AdjClose']
 
@@ -92,7 +92,7 @@ def load_price_file(prices_dir: Path, symbol: str, price_date_col: str=None, pri
     p = p.sort_values("Date").reset_index(drop=True)
     return p
 
-def price_on_or_after(prices: pd.DataFrame | None, target_date: pd.Timestamp) -> float | np.nan:
+def price_on_or_after(prices: pd.DataFrame | None, target_date: pd.Timestamp) -> float:
     if prices is None or prices.empty or pd.isna(target_date):
         return np.nan
     # find first date >= target_date
@@ -124,8 +124,8 @@ def compute_forward_prices(prices: pd.DataFrame | None, close_date: pd.Timestamp
         out[k] = price_on_or_after(prices, t)
     return out
 
-def compute_sharpe(prices: pd.DataFrame | None, start: pd.Timestamp, end: pd.Timestamp, risk_free_rate: float=0.0) -> float | np.nan:
-    """Annualized Sharpe from daily close-to-close returns between start and end inclusive.
+def compute_sharpe(prices: pd.DataFrame | None, start: pd.Timestamp, end: pd.Timestamp, risk_free_rate: float=0.0) -> float: 
+    """Annualized Sharpe from daily close-to-close returns between start and end 
     Simple approach: excess return over risk-free divided by std dev, scaled by sqrt(252)."""
     if prices is None or prices.empty or pd.isna(start) or pd.isna(end):
         return np.nan
@@ -210,11 +210,11 @@ def build_round_trips(txn: pd.DataFrame) -> list[dict]:
                         continue
 
                     closed_on = dt
-                    total_qty = sum(l["qty"] for l in open_legs)
+                    total_qty = sum(leg["qty"] for leg in open_legs)
                     # Buy side cash outflow (positive cost)
-                    buy_cash = sum(l["qty"] * l["price"] + (l["fees"] if not math.isnan(l["fees"]) else 0.0) for l in open_legs)
+                    buy_cash = sum(leg["qty"] * leg["price"] + (leg["fees"] if not math.isnan(leg["fees"]) else 0.0) for leg in open_legs)
                     # Sell side cash inflow (positive proceeds)
-                    sell_cash = sum(l["qty"] * l["price"] - (l["fees"] if not math.isnan(l["fees"]) else 0.0) for l in sell_legs)
+                    sell_cash = sum(leg["qty"] * leg["price"] - (leg["fees"] if not math.isnan(leg["fees"]) else 0.0) for leg in sell_legs)
 
                     opening_price = buy_cash / total_qty if total_qty else np.nan
                     closed_price = sell_cash / total_qty if total_qty else np.nan  # normalized per share
