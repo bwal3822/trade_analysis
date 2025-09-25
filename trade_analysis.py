@@ -154,12 +154,35 @@ def compute_sharpe(prices: pd.DataFrame | None, start: pd.Timestamp, end: pd.Tim
         return np.nan
     sharpe = (excess.mean() / std) * math.sqrt(252)
     return float(sharpe)
-
-def safe_float(x):
+    # safe float conversion 
+def safe_float(x, default=np.nan):
+    import math
+    if x is None:
+        return default
+    # Already a number
+    if isinstance(x, (int, float)) and not (isinstance(x, float) and math.isnan(x)):
+        return float(x)
+    # String cleanup: $, commas, parentheses negatives
+    if isinstance(x, str):
+        s = x.strip()
+        if s == "":
+            return default
+        neg = False
+        if s.startswith("(") and s.endswith(")"):
+            neg = True
+            s = s[1:-1]
+        s = s.replace("$", "").replace(",", "")
+        try:
+            v = float(s)
+            return -v if neg else v
+        except Exception:
+            return default
+    # Fallback
     try:
         return float(x)
     except Exception:
-        return np.nan
+        return default
+
 
 # -----------------------------
 # Core processing
@@ -189,6 +212,8 @@ def build_round_trips(txn: pd.DataFrame) -> list[dict]:
             qty = safe_float(row["Quantity"])
             price = safe_float(row["Price"])
             fees = safe_float(row["Fees & Comm"])
+            if math.isnan(fees):
+                fees = 0.0
             dt = row["Date"]
 
             # Snapshot company name at open
